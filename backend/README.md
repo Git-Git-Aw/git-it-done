@@ -80,7 +80,7 @@ Send `Authorization: Bearer <token>` on every request except register, login, fo
 | Rooms | GET/POST /api/rooms, GET/PUT /:id, PATCH /:id/archive, /:id/restore | landlord |
 | Leases | GET/POST /api/leases, PUT /:id, PATCH /:id/end | landlord |
 | Payments (tenant) | GET /api/payments/mine; POST /api/payments/:id/proof (multipart field `proof`) | tenant |
-| Payments (landlord) | GET /api/payments?status=paid\|unpaid\|overdue\|pending_confirmation&period=YYYY-MM; POST /generate; PATCH /:id/record, /:id/confirm, /:id/reject | landlord |
+| Payments (landlord) | GET /api/payments?status=paid\|unpaid\|overdue\|pending_confirmation&period=YYYY-MM; POST /generate; PATCH /:id/record, /:id/reject | landlord |
 | Maintenance | POST /api/maintenance (multipart field `photo`), GET /mine | tenant |
 | | GET /api/maintenance?roomId=&status=; PATCH /:id {status, remarks, assignedTo} | landlord |
 | Announcements | GET /api/announcements (landlord: `?archived=true` includes archived); POST, PUT /:id, PATCH /:id/archive, /:id/restore | any / landlord |

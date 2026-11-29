@@ -82,7 +82,7 @@ class _LandlordPaymentsPageState extends State<LandlordPaymentsPage> {
         ],
         submitLabel: 'Confirm payment',
         onSubmit: (v) async {
-          await AppServices.api.patch('/api/payments/${bill.id}/confirm', body: {
+          await AppServices.api.patch('/api/payments/${bill.id}/record', body: {
             'amountPaid': double.parse(v['amountPaid']!),
             if (v['remarks']!.isNotEmpty) 'remarks': v['remarks'],
           });
