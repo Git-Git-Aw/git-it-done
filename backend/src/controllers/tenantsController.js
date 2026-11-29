@@ -3,6 +3,8 @@ const { User, Lease, Room } = require('../models');
 const { asyncHandler } = require('../utils/helpers');
 const { notify } = require('../utils/notify');
 
+// A tenant is a User with role 'tenant' (there is no separate Tenant model).
+// Every function in this file works on the User model with role 'tenant'.
 const withLease = [{ model: Lease, as: 'leases', where: { status: 'active' }, required: false, include: [{ model: Room, as: 'room' }] }];
 
 const list = asyncHandler(async (req, res) => {

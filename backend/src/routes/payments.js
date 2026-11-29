@@ -11,7 +11,6 @@ router.post('/:id/proof', requireRole('tenant'), upload.single('proof'), ctrl.up
 router.get('/', requireRole('landlord'), ctrl.list);
 router.post('/generate', requireRole('landlord'), ctrl.generate);
 router.patch('/:id/record', requireRole('landlord'), ctrl.record);
-router.patch('/:id/confirm', requireRole('landlord'), ctrl.confirm);
 router.patch('/:id/reject', requireRole('landlord'), ctrl.reject);
 
 module.exports = router;

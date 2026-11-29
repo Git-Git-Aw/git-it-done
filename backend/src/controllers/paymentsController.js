@@ -50,23 +50,17 @@ const generate = asyncHandler(async (req, res) => {
   res.status(201).json(await generateBills(period));
 });
 
-// Landlord records a payment manually (cash, GCash received, etc.)
+// Landlord records an amount received for a Payment (the monthly bill of a tenant's lease).
+// One endpoint for both cases: a manual payment (cash, GCash received, etc.)
+// and a receipt the tenant uploaded (status pending_confirmation).
+// A bill that is already paid returns 409.
 const record = asyncHandler(async (req, res) => {
   const p = await Payment.findByPk(req.params.id);
   if (!p) return res.status(404).json({ message: 'Payment not found' });
+  if (p.status === 'paid') return res.status(409).json({ message: 'This bill is already paid' });
   const amount = Number(req.body.amountPaid ?? (p.amountDue - p.amountPaid));
   if (!(amount > 0)) return res.status(400).json({ message: 'amountPaid must be greater than 0' });
   await markPaid(p, amount, { method: req.body.method || p.method, remarks: req.body.remarks || p.remarks });
-  res.json(presentPayment(await Payment.findByPk(p.id, { include: landlordInclude })));
-});
-
-// Landlord confirms a receipt the tenant uploaded
-const confirm = asyncHandler(async (req, res) => {
-  const p = await Payment.findByPk(req.params.id);
-  if (!p) return res.status(404).json({ message: 'Payment not found' });
-  if (p.status !== 'pending_confirmation') return res.status(409).json({ message: 'No uploaded receipt is waiting for confirmation' });
-  const amount = Number(req.body.amountPaid ?? (p.amountDue - p.amountPaid));
-  await markPaid(p, amount, { remarks: req.body.remarks || p.remarks });
   res.json(presentPayment(await Payment.findByPk(p.id, { include: landlordInclude })));
 });
 
@@ -79,4 +73,4 @@ const reject = asyncHandler(async (req, res) => {
   res.json(presentPayment(p));
 });
 
-module.exports = { listMine, uploadProof, list, generate, record, confirm, reject };
+module.exports = { listMine, uploadProof, list, generate, record, reject };
