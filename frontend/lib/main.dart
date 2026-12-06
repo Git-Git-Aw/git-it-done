@@ -4,6 +4,7 @@ import 'app_services.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/app_shell.dart';
 import 'theme.dart';
+import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,54 +50,137 @@ class _AppBootstrapState extends State<AppBootstrap> {
       title: 'Git-Inside',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: _StartupScreen(failed: _failed, onRetry: _start),
+      home: StartupScreen(failed: _failed, onRetry: _start),
     );
   }
 }
 
-/// The first screen: logo and a spinner (or a Try again button if the app
-/// could not start).
-class _StartupScreen extends StatelessWidget {
-  const _StartupScreen({required this.failed, required this.onRetry});
+/// The first screen, drawn exactly like the loading page in web/index.html,
+/// so the web page shows one smooth loading screen and the Android app has the
+/// same one. It also shows while the saved login is being checked. If the app
+/// could not start, it shows a Try again button.
+class StartupScreen extends StatelessWidget {
+  const StartupScreen({super.key, this.failed = false, this.onRetry});
 
   final bool failed;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: brandGradient),
+        decoration: const BoxDecoration(gradient: nightGradient),
         width: double.infinity,
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset('assets/logo.png', height: 96),
-              const SizedBox(height: 16),
-              const Text(
-                'Git-Inside',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const DormBuilding(size: 120, bodyColor: Color(0xFF5A3626)),
+                const SizedBox(height: 22),
+                const Text(
+                  'Git-Inside',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Dormitory Tenant and Landlord Management System',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+                const SizedBox(height: 26),
+                if (failed) ...[
+                  const Text(
+                    'The app could not start.',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: onRetry,
+                    child: const Text('Try again'),
+                  ),
+                ] else
+                  const _SlideBar(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A short yellow bar that slides along a track while the app is loading.
+class _SlideBar extends StatefulWidget {
+  const _SlideBar();
+
+  @override
+  State<_SlideBar> createState() => _SlideBarState();
+}
+
+class _SlideBarState extends State<_SlideBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const trackWidth = 140.0;
+    const barWidth = 63.0;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Container(
+      width: trackWidth,
+      height: 4,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = Curves.easeInOut.transform(_controller.value);
+            return Transform.translate(
+              offset: Offset(still ? 0 : barWidth * (-1.1 + 3.5 * t), 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  width: still ? trackWidth : barWidth,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: lampAmber,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
-              if (failed) ...[
-                const Text(
-                  'The app could not start.',
-                  style: TextStyle(color: Colors.white),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: onRetry,
-                  child: const Text('Try again'),
-                ),
-              ] else
-                const CircularProgressIndicator(color: Colors.white),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -139,7 +223,7 @@ class _AuthGateState extends State<AuthGate> {
       builder: (context, _) {
         final auth = AppServices.auth;
         if (auth.restoring) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const StartupScreen();
         }
         final user = auth.user;
         if (user == null) {
@@ -150,4 +234,3 @@ class _AuthGateState extends State<AuthGate> {
     );
   }
 }
-

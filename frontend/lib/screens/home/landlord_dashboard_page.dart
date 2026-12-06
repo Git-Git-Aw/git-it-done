@@ -46,6 +46,7 @@ class _LandlordDashboardPageState extends State<LandlordDashboardPage> {
       builder: (context, s, refresh) {
         return PageList(
           title: 'Dashboard',
+          subtitle: 'Overview for ${monthLabel(s.period)}',
           onRefresh: () async {
             setState(() => _mapVersion++);
             await refresh();
@@ -55,15 +56,17 @@ class _LandlordDashboardPageState extends State<LandlordDashboardPage> {
               period: _period,
               onChanged: (value) => setState(() => _period = value),
             ),
+            const SizedBox(height: 12),
+            _AttentionCard(summary: s),
             Align(
               alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
+              child: FilledButton.icon(
                 onPressed: _showSummary,
                 icon: const Icon(Icons.auto_awesome),
                 label: const Text('Generate AI summary'),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             HeroCard(
               label: 'Total collections',
               value: peso(s.totalCollections),
@@ -85,6 +88,7 @@ class _LandlordDashboardPageState extends State<LandlordDashboardPage> {
                   label: 'Occupancy rate',
                   icon: Icons.meeting_room_outlined,
                   value: '${s.occupancyRate}%',
+                  ring: _fraction(s.occupancyRate),
                   footnote: '${s.occupiedRooms} of ${s.totalRooms} rooms occupied, ${s.vacantRooms} vacant',
                 ),
                 _KpiTile(
@@ -136,6 +140,7 @@ class _LandlordDashboardPageState extends State<LandlordDashboardPage> {
             const SizedBox(height: 16),
             SectionCard(
               title: 'Open maintenance reports',
+              icon: Icons.build_outlined,
               child: s.recentReports.isEmpty
                   ? const Text('No open reports. Everything is fixed.')
                   : Column(
@@ -183,6 +188,143 @@ class _SectionHeading extends StatelessWidget {
                   .titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700, color: inkDark),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A percent such as 85 as a fraction (0.85). Anything unreadable gives 0.
+double _fraction(Object? percent) {
+  final value = num.tryParse('$percent') ?? 0;
+  return value / 100;
+}
+
+/// "1 repair" or "3 repairs".
+String _count(num n, String one, String many) => n == 1 ? '1 $one' : '$n $many';
+
+/// Where a repair is: Pending is step 0, In Progress step 1, Resolved step 2.
+int _repairStep(String status) {
+  if (status == 'Resolved') return 2;
+  if (status == 'In Progress') return 1;
+  return 0;
+}
+
+/// The first thing the landlord should read: what needs action this month.
+/// Yellow when something waits, green when everything is fine.
+class _AttentionCard extends StatelessWidget {
+  const _AttentionCard({required this.summary});
+
+  final LandlordSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary;
+    final hasWaiting = s.pendingConfirmation > 0;
+    final hasLate = s.overdue > 0;
+    final hasRepairs = s.openMaintenance > 0;
+    final clear = !hasWaiting && !hasLate && !hasRepairs;
+    final accent = clear ? Colors.green.shade700 : Colors.orange.shade800;
+    final pills = <Widget>[
+      if (hasWaiting)
+        _AttentionPill(
+          icon: Icons.hourglass_top,
+          text: '${_count(s.pendingConfirmation, 'payment', 'payments')} to check',
+          color: Colors.blue.shade700,
+        ),
+      if (hasLate)
+        _AttentionPill(
+          icon: Icons.warning_amber_rounded,
+          text: '${s.overdue} overdue',
+          color: Colors.red.shade700,
+        ),
+      if (hasRepairs)
+        _AttentionPill(
+          icon: Icons.build_outlined,
+          text: _count(s.openMaintenance, 'open repair', 'open repairs'),
+          color: Colors.orange.shade800,
+        ),
+    ];
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: clear
+            ? Colors.green.withValues(alpha: 0.08)
+            : lampAmber.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(radiusL),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            clear ? Icons.check_circle_outline : Icons.notifications_active_outlined,
+            color: accent,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  clear ? 'All clear this month' : 'Needs your attention',
+                  style: const TextStyle(
+                    color: inkDark,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (clear)
+                  const Text(
+                    'No payments to check, nothing overdue, and no open repairs.',
+                    style: TextStyle(color: inkSoft),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Wrap(spacing: 8, runSpacing: 8, children: pills),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AttentionPill extends StatelessWidget {
+  const _AttentionPill({
+    required this.icon,
+    required this.text,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
           ),
         ],
       ),
@@ -245,6 +387,7 @@ class _KpiGrid extends StatelessWidget {
 }
 
 /// One number with a label. No LayoutBuilder inside, so equal row heights work.
+/// The mouse over it lifts it a little. A [ring] (0 to 1) draws a gauge.
 class _KpiTile extends StatelessWidget {
   const _KpiTile({
     required this.label,
@@ -252,6 +395,7 @@ class _KpiTile extends StatelessWidget {
     required this.icon,
     this.color,
     this.footnote,
+    this.ring,
   });
 
   final String label;
@@ -259,61 +403,76 @@ class _KpiTile extends StatelessWidget {
   final IconData icon;
   final Color? color;
   final String? footnote;
+  final double? ring;
 
   @override
   Widget build(BuildContext context) {
     final accent = color ?? brandDeep;
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+    final number = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: CountUpText(
+        value,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontFamily: displayFont,
+          color: color ?? inkDark,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+    return Pressable(
+      glow: accent,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: cardDecoration(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: accent, size: 20),
                 ),
-                child: Icon(icon, color: accent, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: inkSoft,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: inkSoft,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (ring == null)
+              number
+            else
+              Row(
+                children: [
+                  Expanded(child: number),
+                  const SizedBox(width: 8),
+                  RingGauge(value: ring!, color: accent, size: 44),
+                ],
+              ),
+            if (footnote != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                footnote!,
+                style: theme.textTheme.bodySmall?.copyWith(color: inkSoft),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: color ?? inkDark,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          if (footnote != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              footnote!,
-              style: theme.textTheme.bodySmall?.copyWith(color: inkSoft),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -564,9 +723,13 @@ class _RoomMapState extends State<_RoomMap> with AutomaticKeepAliveClientMixin<_
     if (rooms == null || bills == null) {
       return SectionCard(
         title: title,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Center(child: CircularProgressIndicator()),
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (var i = 0; i < 8; i++)
+              const SkeletonBox(width: 92, height: 78, radius: radiusM),
+          ],
         ),
       );
     }
@@ -615,10 +778,14 @@ class _RoomMapState extends State<_RoomMap> with AutomaticKeepAliveClientMixin<_
                 runSpacing: gap,
                 children: [
                   for (final cell in cells)
-                    _RoomTile(
-                      cell: cell,
-                      width: tileWidth,
-                      onTap: () => _showCell(cell),
+                    Pressable(
+                      radius: radiusM,
+                      glow: _cellColor(cell.state),
+                      child: _RoomTile(
+                        cell: cell,
+                        width: tileWidth,
+                        onTap: () => _showCell(cell),
+                      ),
                     ),
                 ],
               );
@@ -852,33 +1019,49 @@ class _BillBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = _cellColor(_billState(bill.displayStatus));
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radiusM),
         border: Border.all(color: lineSoft),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radiusM - 1),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Container(width: 5, color: accent),
               Expanded(
-                child: Text(
-                  bill.tenantName.isEmpty ? 'Tenant' : bill.tenantName,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              bill.tenantName.isEmpty ? 'Tenant' : bill.tenantName,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          StatusChip(bill.displayStatus),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      InfoRow('Due date', formatDate(bill.dueDate)),
+                      InfoRow('Amount due', peso(bill.amountDue)),
+                      InfoRow('Paid so far', peso(bill.amountPaid)),
+                      InfoRow('Balance', peso(bill.balance)),
+                    ],
+                  ),
                 ),
               ),
-              StatusChip(bill.displayStatus),
             ],
           ),
-          const SizedBox(height: 6),
-          InfoRow('Due date', formatDate(bill.dueDate)),
-          InfoRow('Amount due', peso(bill.amountDue)),
-          InfoRow('Paid so far', peso(bill.amountPaid)),
-          InfoRow('Balance', peso(bill.balance)),
-        ],
+        ),
       ),
     );
   }
@@ -918,6 +1101,11 @@ class _ReportTile extends StatelessWidget {
               StatusChip(report.urgency, label: '${titleCase(report.urgency)} urgency'),
               Text(formatDate(report.createdAt), style: Theme.of(context).textTheme.bodySmall),
             ],
+          ),
+          const SizedBox(height: 12),
+          ProgressStepper(
+            steps: const ['Sent', 'In progress', 'Resolved'],
+            current: _repairStep(report.status),
           ),
         ],
       ),
@@ -980,15 +1168,15 @@ class _SummaryDialogState extends State<_SummaryDialog> {
     if (error != null) {
       content = Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error));
     } else if (text == null) {
-      content = const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      content = const DormLoading(message: 'Writing your summary', compact: true);
     } else {
       content = SingleChildScrollView(child: SelectableText(text));
     }
     return AlertDialog(
-      title: Text('AI summary: ${monthLabel(widget.period)}'),
+      shape: dialogShape,
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      title: Text('AI summary: ${monthLabel(widget.period)}', style: dialogTitleStyle),
       content: SizedBox(width: 480, child: content),
       actions: [
         if (text != null)

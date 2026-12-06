@@ -87,7 +87,7 @@ class NotificationsPage extends StatelessWidget {
                 Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: cardDecoration(
-                    color: item.isRead ? Colors.white : const Color(0xFFFBF7FF),
+                    color: item.isRead ? Colors.white : const Color(0xFFFBF3E8),
                   ),
                   child: Material(
                     type: MaterialType.transparency,
