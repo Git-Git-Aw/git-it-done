@@ -382,7 +382,7 @@ class _Bubble extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: mine ? brandGradient : null,
             color: mine ? null : Colors.white,
-            border: mine ? null : Border.all(color: const Color(0xFFEDE4F7)),
+            border: mine ? null : Border.all(color: const Color(0xFFEADFD3)),
             boxShadow: softShadow,
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(18),
@@ -414,7 +414,7 @@ class _TypingBubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: const Color(0xFFEDE4F7)),
+          border: Border.all(color: const Color(0xFFEADFD3)),
           boxShadow: softShadow,
           borderRadius: BorderRadius.circular(16),
         ),

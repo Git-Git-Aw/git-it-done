@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../api/api_client.dart';
 import '../../app_services.dart';
@@ -6,10 +7,12 @@ import '../../config.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
 import '../../utils/format.dart';
+import '../../widgets/avatar_art.dart';
+import '../../widgets/avatar_store.dart';
 import '../../widgets/common.dart';
-import '../../widgets/form_dialog.dart';
+import '../../widgets/user_avatar.dart';
 
-/// Account details, change password, offline data, and log out.
+/// Profile picture, account details, change password and offline data.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.user});
 
@@ -21,6 +24,48 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool _syncing = false;
+  final ImagePicker _picker = ImagePicker();
+
+  Future<void> _pickPhoto() async {
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final saved = await AvatarStore.setPhoto(widget.user.id, bytes);
+      if (!mounted) return;
+      showSnack(
+        context,
+        saved
+            ? 'Your picture was updated.'
+            : 'The picture could not be saved on this device.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showSnack(context, 'That photo could not be opened. Please try another one.');
+    }
+  }
+
+  Future<void> _pickPreset(String id) async {
+    final saved = await AvatarStore.setPreset(widget.user.id, id);
+    if (!mounted) return;
+    showSnack(
+      context,
+      saved
+          ? 'Your picture was updated.'
+          : 'The picture could not be saved on this device.',
+    );
+  }
+
+  Future<void> _removePicture() async {
+    await AvatarStore.clear(widget.user.id);
+    if (!mounted) return;
+    showSnack(context, 'Your picture was removed. Your initials are shown again.');
+  }
 
   Future<void> _changePassword() async {
     final message = await showDialog<String>(
@@ -57,6 +102,91 @@ class _ProfilePageState extends State<ProfilePage> {
     return PlainPage(
       title: 'My profile',
       children: [
+        SectionCard(
+          title: 'Profile picture',
+          icon: Icons.account_circle_outlined,
+          child: ValueListenableBuilder<int>(
+            valueListenable: AvatarStore.changes,
+            builder: (context, value, child) {
+              final choice = AvatarStore.of(user.id);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      UserAvatar(user: user, size: 84),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user.fullName,
+                              style: const TextStyle(
+                                color: inkDark,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              user.isLandlord ? 'Landlord' : 'Tenant',
+                              style: const TextStyle(color: inkSoft),
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FilledButton.icon(
+                                  onPressed: _pickPhoto,
+                                  icon: const Icon(Icons.photo_camera_outlined),
+                                  label: const Text('Upload photo'),
+                                ),
+                                if (choice.kind != AvatarKind.initials)
+                                  OutlinedButton(
+                                    onPressed: _removePicture,
+                                    child: const Text('Use my initials'),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Or choose an avatar',
+                    style: TextStyle(color: inkDark, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final info in presetAvatars)
+                        _AvatarChoiceButton(
+                          info: info,
+                          selected: choice.kind == AvatarKind.preset &&
+                              choice.preset == info.id,
+                          onTap: () => _pickPreset(info.id),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Your picture is saved on this device only.',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: inkSoft),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
         SectionCard(
           title: 'Account',
           child: Column(
@@ -107,20 +237,6 @@ class _ProfilePageState extends State<ProfilePage> {
         SectionCard(
           title: 'Connection',
           child: InfoRow('Server', AppConfig.apiBaseUrl),
-        ),
-        const SizedBox(height: 4),
-        FilledButton.icon(
-          onPressed: () async {
-            final sure = await confirmDialog(
-              context,
-              title: 'Log out?',
-              message: 'You will need to log in again to use Git-Inside.',
-              confirmLabel: 'Log out',
-            );
-            if (sure) await AppServices.auth.logout();
-          },
-          icon: const Icon(Icons.logout),
-          label: const Text('Log out'),
         ),
       ],
     );
@@ -235,6 +351,48 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               : const Text('Save'),
         ),
       ],
+    );
+  }
+}
+
+/// One ready made avatar in the picker. The chosen one has a brown ring.
+class _AvatarChoiceButton extends StatelessWidget {
+  const _AvatarChoiceButton({
+    required this.info,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PresetInfo info;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: info.label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: info.label,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: motionMedium,
+            curve: motionCurve,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? brandPurple : Colors.transparent,
+                width: 3,
+              ),
+            ),
+            child: PresetAvatar(id: info.id, size: 56),
+          ),
+        ),
+      ),
     );
   }
 }

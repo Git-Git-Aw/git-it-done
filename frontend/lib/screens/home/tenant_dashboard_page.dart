@@ -27,6 +27,7 @@ class TenantDashboardPage extends StatelessWidget {
         final room = dash.room;
         return PageList(
           title: 'Hi, ${firstName(user.fullName)}',
+          subtitle: room != null ? 'Room ${room.roomNumber}' : 'Welcome to Git-Inside',
           onRefresh: refresh,
           children: [
             HeroCard(
@@ -38,6 +39,7 @@ class TenantDashboardPage extends StatelessWidget {
               icon: dash.balance > 0
                   ? Icons.account_balance_wallet_outlined
                   : Icons.check_circle_outline,
+              celebrate: dash.balance <= 0,
             ),
             if (lease != null && room != null)
               _KeyCard(
@@ -57,23 +59,29 @@ class TenantDashboardPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            SectionCard(
-              title: 'Next payment',
-              child: due == null
-                  ? const Text('You have no bills waiting. New bills appear here each month.')
-                  : Column(
-                      children: [
-                        InfoRow('Bill for', monthLabel(due.period)),
-                        InfoRow('Due date', formatDate(due.dueDate)),
-                        InfoRow('Amount due', peso(due.amountDue)),
-                        InfoRow('Paid so far', peso(due.amountPaid)),
-                        InfoRow('Balance', peso(due.balance)),
-                        InfoRow('Status', '', child: StatusChip(due.displayStatus)),
-                      ],
-                    ),
-            ),
+            if (due == null)
+              const SectionCard(
+                title: 'Next payment',
+                icon: Icons.receipt_long_outlined,
+                child: Text('You have no bills waiting. New bills appear here each month.'),
+              )
+            else
+              BillTicket(
+                title: 'Bill for ${monthLabel(due.period)}',
+                status: due.displayStatus,
+                fields: [
+                  MapEntry<String, String>('Due date', formatDate(due.dueDate)),
+                  MapEntry<String, String>('Amount due', peso(due.amountDue)),
+                  MapEntry<String, String>('Paid so far', peso(due.amountPaid)),
+                ],
+                amountLabel: 'Balance to pay',
+                amountValue: peso(due.balance),
+                steps: const ['Billed', 'Proof sent', 'Paid'],
+                current: _billStep(due.displayStatus),
+              ),
             SectionCard(
               title: 'My room and lease',
+              icon: Icons.meeting_room_outlined,
               child: lease == null || room == null
                   ? const Text('You have no active lease yet. The landlord will assign your room.')
                   : Column(
@@ -87,6 +95,11 @@ class TenantDashboardPage extends StatelessWidget {
                           'Lease ends',
                           lease.endDate == null ? 'No end date' : formatDate(lease.endDate),
                         ),
+                        if (lease.endDate != null)
+                          _LeaseProgress(
+                            start: '${lease.startDate}',
+                            end: '${lease.endDate}',
+                          ),
                       ],
                     ),
             ),
@@ -108,6 +121,7 @@ class TenantDashboardPage extends StatelessWidget {
               ),
             SectionCard(
               title: 'Latest announcements',
+              icon: Icons.campaign_outlined,
               child: dash.announcements.isEmpty
                   ? const Text('No announcements yet.')
                   : Column(
@@ -123,6 +137,83 @@ class TenantDashboardPage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Where a bill is: unpaid or overdue is step 0, proof sent is step 1,
+/// paid is step 2.
+int _billStep(String status) {
+  if (status == 'paid') return 2;
+  if (status == 'pending_confirmation') return 1;
+  return 0;
+}
+
+/// A bar that shows how much of the lease has passed, with the days left.
+class _LeaseProgress extends StatelessWidget {
+  const _LeaseProgress({required this.start, required this.end});
+
+  final String start;
+  final String end;
+
+  @override
+  Widget build(BuildContext context) {
+    final from = DateTime.tryParse(start);
+    final to = DateTime.tryParse(end);
+    if (from == null || to == null) return const SizedBox.shrink();
+    final total = to.difference(from).inDays;
+    if (total <= 0) return const SizedBox.shrink();
+    final passed = DateTime.now().difference(from).inDays.clamp(0, total);
+    final left = total - passed;
+    final fraction = passed / total;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Lease progress', style: TextStyle(color: inkSoft)),
+              ),
+              Text(
+                left == 0
+                    ? 'Lease ended'
+                    : (left == 1 ? '1 day left' : '$left days left'),
+                style: const TextStyle(
+                  color: inkDark,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: fraction),
+            duration: reducedMotion(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (context, v, _) => Container(
+              height: 8,
+              decoration: BoxDecoration(
+                color: lineSoft,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: brandGradient,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
