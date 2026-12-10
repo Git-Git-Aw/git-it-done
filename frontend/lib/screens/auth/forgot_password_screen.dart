@@ -4,6 +4,7 @@ import '../../api/api_client.dart';
 import '../../app_services.dart';
 import '../../theme.dart';
 import '../../utils/format.dart';
+import 'auth_layout.dart';
 
 /// Two steps on one page: ask for a reset token, then set a new password.
 /// Email delivery is out of scope, so in development the server returns the
@@ -86,14 +87,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: brandAppBar('Forgot password'),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: _done
+    return AuthLayout(
+      title: 'Forgot password',
+      child: _done
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -175,9 +171,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                     ],
                   ),
-          ),
-        ),
-      ),
     );
   }
 }
