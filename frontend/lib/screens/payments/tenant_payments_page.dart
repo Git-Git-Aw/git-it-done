@@ -33,9 +33,10 @@ class TenantPaymentsPage extends StatelessWidget {
           title: 'Payments',
           onRefresh: refresh,
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: MetricCard(
+            MetricRow(
+              children: [
+              MetricCard(
+                icon: Icons.account_balance_wallet_outlined,
                 label: 'Total balance',
                 value: peso(total),
                 color: total > 0 ? Colors.red.shade700 : Colors.green.shade700,
@@ -43,6 +44,7 @@ class TenantPaymentsPage extends StatelessWidget {
                     ? 'You have no unpaid bills'
                     : '${open.length} bill${open.length == 1 ? '' : 's'} waiting',
               ),
+              ],
             ),
             const SizedBox(height: 16),
             Text(

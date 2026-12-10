@@ -770,10 +770,15 @@ class _RoomMapState extends State<_RoomMap> with AutomaticKeepAliveClientMixin<_
             builder: (context, constraints) {
               const gap = 10.0;
               var columns = ((constraints.maxWidth + gap) / (92 + gap)).floor();
+              if (columns > cells.length) columns = cells.length;
               if (columns < 2) columns = 2;
-              final tileWidth =
+              var tileWidth =
                   ((constraints.maxWidth - gap * (columns - 1)) / columns).floorToDouble();
-              return Wrap(
+              if (tileWidth > 220) tileWidth = 220;
+              return SizedBox(
+                width: constraints.maxWidth,
+                child: Wrap(
+                alignment: WrapAlignment.center,
                 spacing: gap,
                 runSpacing: gap,
                 children: [
@@ -788,6 +793,7 @@ class _RoomMapState extends State<_RoomMap> with AutomaticKeepAliveClientMixin<_
                       ),
                     ),
                 ],
+              ),
               );
             },
           ),

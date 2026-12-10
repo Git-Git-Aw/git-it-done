@@ -201,7 +201,7 @@ class _ChatViewState extends State<ChatView> {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: const BoxConstraints(maxWidth: double.infinity),
         child: Column(
           children: [
             Container(
