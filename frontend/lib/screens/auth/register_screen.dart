@@ -4,6 +4,7 @@ import '../../api/api_client.dart';
 import '../../app_services.dart';
 import '../../theme.dart';
 import '../../utils/format.dart';
+import 'auth_layout.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -57,17 +58,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: brandAppBar('Create tenant account'),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: _doneMessage != null ? _buildDone(theme) : _buildForm(theme),
-          ),
-        ),
-      ),
+    return AuthLayout(
+      title: 'Create tenant account',
+      child: _doneMessage != null ? _buildDone(theme) : _buildForm(theme),
     );
   }
 

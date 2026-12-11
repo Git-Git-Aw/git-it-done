@@ -1532,14 +1532,13 @@ class MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = color ?? brandDeep;
     final theme = Theme.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) => SizedBox(
-        // On a phone the card fills the row. On a wide screen it keeps its
-        // size, so several cards sit side by side.
-        width: constraints.maxWidth < 532 ? constraints.maxWidth : 260,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: cardDecoration(),
+    return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: cardDecoration().copyWith(
+            boxShadow: const [
+              BoxShadow(color: Color(0x383B2217), blurRadius: 18, offset: Offset(0, 8)),
+            ],
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1578,8 +1577,44 @@ class MetricCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
+    );
+  }
+}
+
+
+/// Equal cards that share the full width. On a phone they stack.
+class MetricRow extends StatelessWidget {
+  const MetricRow({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 532) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                children[i],
+              ],
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(child: children[i]),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

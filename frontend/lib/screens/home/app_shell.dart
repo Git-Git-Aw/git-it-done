@@ -321,6 +321,23 @@ class _AppShellState extends State<AppShell> {
 
   /// A round icon button in the top bar (Announcements, Notifications). The
   /// page that is open gets a soft brown circle behind its icon.
+  /// The logo and name work as a button back to a fresh Dashboard.
+  Widget _homeLink(Widget child) {
+    return SelectionContainer.disabled(
+      child: Tooltip(
+        message: 'Go to Dashboard',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _select(0),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _topBarButton(int index) {
     final item = _items[index];
     final selected = _index == index;
@@ -350,7 +367,7 @@ class _AppShellState extends State<AppShell> {
       scrolledUnderElevation: 0,
       titleSpacing: 12,
       shape: const Border(bottom: BorderSide(color: lineSoft)),
-      title: const Row(
+      title: _homeLink(const Row(
         children: [
           LogoTile(size: 36),
           SizedBox(width: 8),
@@ -367,7 +384,7 @@ class _AppShellState extends State<AppShell> {
             ),
           ),
         ],
-      ),
+      )),
       actions: [
         for (final index in topBarPages) _topBarButton(index),
         Padding(
@@ -580,7 +597,7 @@ class _AppShellState extends State<AppShell> {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(extended ? 20 : 0, 18, extended ? 20 : 0, 12),
-            child: Row(
+            child: _homeLink(Row(
               mainAxisAlignment:
                   extended ? MainAxisAlignment.start : MainAxisAlignment.center,
               children: [
@@ -602,7 +619,7 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ],
               ],
-            ),
+            )),
           ),
           Expanded(
             // The items share the free height, so all of them fit on a normal

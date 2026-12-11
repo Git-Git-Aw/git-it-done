@@ -175,13 +175,12 @@ class _LandlordPaymentsPageState extends State<LandlordPaymentsPage> {
             ),
             const SizedBox(height: 12),
             if (bills.isNotEmpty)
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
+              MetricRow(
                 children: [
-                  MetricCard(label: 'Billed', value: peso(billed), footnote: '${bills.length} bill${bills.length == 1 ? '' : 's'} shown'),
-                  MetricCard(label: 'Collected', value: peso(collected), color: Colors.green.shade700),
+                  MetricCard(icon: Icons.receipt_long_outlined, label: 'Billed', value: peso(billed), footnote: '${bills.length} bill${bills.length == 1 ? '' : 's'} shown'),
+                  MetricCard(icon: Icons.check_circle_outline, label: 'Collected', value: peso(collected), color: Colors.green.shade700),
                   MetricCard(
+                    icon: Icons.account_balance_wallet_outlined,
                     label: 'Balance',
                     value: peso(balance),
                     color: balance > 0 ? Colors.red.shade700 : null,

@@ -70,13 +70,12 @@ class _ReportsPageState extends State<ReportsPage> {
           children: [
             MonthBar(period: _period, onChanged: (value) => setState(() => _period = value)),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            MetricRow(
               children: [
-                MetricCard(label: 'Billed', value: peso(report.billed), footnote: monthLabel(report.month)),
-                MetricCard(label: 'Collected', value: peso(report.collected), color: Colors.green.shade700),
+                MetricCard(icon: Icons.receipt_long_outlined, label: 'Billed', value: peso(report.billed), footnote: monthLabel(report.month)),
+                MetricCard(icon: Icons.check_circle_outline, label: 'Collected', value: peso(report.collected), color: Colors.green.shade700),
                 MetricCard(
+                  icon: Icons.account_balance_wallet_outlined,
                   label: 'Outstanding',
                   value: peso(report.outstanding),
                   color: report.outstanding > 0 ? Colors.red.shade700 : null,

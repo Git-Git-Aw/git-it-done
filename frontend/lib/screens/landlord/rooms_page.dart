@@ -140,16 +140,16 @@ class _RoomsPageState extends State<RoomsPage> {
             ),
           ],
           children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            MetricRow(
               children: [
                 MetricCard(
+                  icon: Icons.meeting_room_outlined,
                   label: 'Rooms',
                   value: '${active.length}',
                   footnote: '$occupiedRooms occupied, ${active.length - occupiedRooms} vacant',
                 ),
                 MetricCard(
+                  icon: Icons.pie_chart_outline,
                   label: 'Occupancy rate',
                   value: '$rate%',
                   footnote: '$taken of $slots beds taken',
